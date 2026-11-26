@@ -27,7 +27,7 @@ import { toast } from "sonner";
 import {
   Trash2, FileText, RefreshCw, Download, Loader2, Eye, Copy,
   MessageCircle, CheckCircle, BookOpen, Calendar, Clock, Video,
-  DollarSign, Package, BarChart3, User, AlertTriangle
+  DollarSign, Package, BarChart3, User, AlertTriangle, Search, X
 } from "lucide-react";
 import { LeadExportButton } from "@/components/admin/LeadExportButton";
 import { LeadImportDialog } from "@/components/admin/LeadImportDialog";
@@ -2466,6 +2466,41 @@ const AdminLeads = () => {
         ))}
       </div>
 
+      {isCommercialPanel && (
+        <div className="flex flex-col gap-1">
+          <label htmlFor="commercial-card-search" className="text-[11px] font-medium text-muted-foreground">Pesquisar cards</label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              id="commercial-card-search"
+              type="search"
+              className="h-11 pl-9 pr-28 text-sm [&::-webkit-search-cancel-button]:hidden"
+              placeholder="Pesquisar por empresa, razão social, CNPJ, contato, telefone ou e-mail..."
+              value={filterEmpresa}
+              onChange={(e) => setFilterEmpresa(e.target.value)}
+            />
+            <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-2">
+              {(searchingEmpresa || commercialLoading) && filterEmpresa.trim().length >= 2 && (
+                <span className="text-[11px] text-muted-foreground" role="status">Buscando…</span>
+              )}
+              {filterEmpresa && (
+                <button
+                  type="button"
+                  onClick={() => setFilterEmpresa("")}
+                  aria-label="Limpar pesquisa"
+                  className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+          {filterEmpresa.trim().length === 1 && (
+            <p className="text-[11px] text-muted-foreground">Digite pelo menos 2 caracteres para pesquisar.</p>
+          )}
+        </div>
+      )}
+
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 sm:gap-3 items-end">
         {isCommercialPanel && (
@@ -2487,14 +2522,13 @@ const AdminLeads = () => {
             </FilterField>
           </>
         )}
+        {!isCommercialPanel && (
         <FilterField label={isCustomCrmPanel ? "Nome" : "Empresa"}>
           <div className="relative">
             <Input placeholder={isCustomCrmPanel ? "Buscar por nome, CNPJ, contratante, responsável ou telefone..." : "Filtrar por empresa..."} value={filterEmpresa} onChange={(e) => setFilterEmpresa(e.target.value)} />
-            {isCommercialPanel && (searchingEmpresa || commercialLoading) && filterEmpresa.trim().length >= 2 && (
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">Buscando…</span>
-            )}
           </div>
         </FilterField>
+        )}
         <FilterField label="Colunas">
           <Popover>
             <PopoverTrigger asChild>
