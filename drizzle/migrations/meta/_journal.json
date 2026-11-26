@@ -113,6 +113,13 @@
       "when": 1793282045703,
       "tag": "0015_registration_processing_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795706640102,
+      "tag": "0016_signed_contract_file",
+      "breakpoints": true
     }
   ]
 }

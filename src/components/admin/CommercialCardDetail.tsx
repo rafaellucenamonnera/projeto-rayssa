@@ -14,7 +14,7 @@ import {
   CANAL_OPTIONS, IMPACTO_OPTIONS, MERCADO_OPTIONS, TIPO_NEGOCIO_OPTIONS,
   canalLabel, impactoLabel, impactoTagClass, mercadoLabel, tipoNegocioLabel,
   TEMPERATURA_OPTIONS, temperaturaLabel, temperaturaTagClass, daysWithoutUpdate, staleLevel, propostaStatusLabel,
-  missingQualification,
+  missingQualification, formatSignedContractDate,
 } from "@/lib/commercialPanel";
 
 type Stage = { value: string; label: string };
@@ -44,6 +44,11 @@ const fmtDateTime = (v: string) =>
 const selectClass = "flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground";
 
 export const CommercialCardDetail = ({ lead, stages, parceiroNome, userName, canEdit, canComment, canInsertFile, onSaved, onEmitProposal, vendedores = [], onMove }: Props) => {
+  const openSignedContract = async () => {
+    const { data, error } = await supabase.storage.from("propostas").createSignedUrl(lead.contrato_assinado_url, 3600);
+    if (error || !data?.signedUrl) { toast.error("Não foi possível abrir o contrato assinado."); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
+  };
   const { user } = useAuth();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -402,6 +407,22 @@ export const CommercialCardDetail = ({ lead, stages, parceiroNome, userName, can
           </div>
         </div>
       </section>
+
+      {(lead.contrato_assinado_url || (lead.status_lead === "contrato_assinado" && lead.data_contrato_assinado)) && (
+        <section className="space-y-2 border-t border-border pt-4" aria-label="Contrato assinado">
+          <h3 className="text-sm font-semibold">Contrato assinado</h3>
+          <p className="text-sm text-muted-foreground">
+            Data de assinatura: <span className="text-foreground">{formatSignedContractDate(lead.data_contrato_assinado) || "não informada"}</span>
+          </p>
+          {lead.contrato_assinado_url ? (
+            <Button size="sm" variant="outline" onClick={openSignedContract}>
+              <FileText className="mr-1 h-3 w-3" />Abrir contrato assinado{lead.contrato_assinado_nome ? ` (${lead.contrato_assinado_nome})` : ""}
+            </Button>
+          ) : (
+            <p className="text-xs text-muted-foreground">Card movido antes desta regra: contrato assinado não anexado.</p>
+          )}
+        </section>
+      )}
 
       {lead.motivo_perda && (
         <section className="space-y-2 border-t border-border pt-4" aria-label="Motivo da perda registrado">

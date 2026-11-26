@@ -14,4 +14,4 @@
 - [x] Evitar consultas globais desnecessárias nos painéis personalizados.
 - [x] Manter o menu e o cabeçalho visíveis durante a troca de telas.
 - [x] Evitar nova consulta de permissões a cada renovação da mesma sessão.
-- [ ] Validar login, navegação lateral e salvamento no painel real.
+- [ ] Validar login, navegação lateral e salvamento no painel real.- [x] Exigir data de assinatura e upload do contrato assinado para entrar em Contrato Assinado (Painel Comercial).

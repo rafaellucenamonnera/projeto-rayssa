@@ -1819,6 +1819,8 @@ export type Database = {
           comissao_vitalicia: boolean
           completion_token: string | null
           consultor: string | null
+          contrato_assinado_nome: string | null
+          contrato_assinado_url: string | null
           contrato_url: string | null
           csat: number | null
           csat_current: number | null
@@ -1928,6 +1930,8 @@ export type Database = {
           comissao_vitalicia?: boolean
           completion_token?: string | null
           consultor?: string | null
+          contrato_assinado_nome?: string | null
+          contrato_assinado_url?: string | null
           contrato_url?: string | null
           csat?: number | null
           csat_current?: number | null
@@ -2037,6 +2041,8 @@ export type Database = {
           comissao_vitalicia?: boolean
           completion_token?: string | null
           consultor?: string | null
+          contrato_assinado_nome?: string | null
+          contrato_assinado_url?: string | null
           contrato_url?: string | null
           csat?: number | null
           csat_current?: number | null

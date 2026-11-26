@@ -34,6 +34,7 @@ import { LeadImportDialog } from "@/components/admin/LeadImportDialog";
 import { ProspectsImportDialog } from "@/components/admin/ProspectsImportDialog";
 
 import { LeadPerdidoDialog } from "@/components/admin/LeadPerdidoDialog";
+import { SignedContractDialog } from "@/components/admin/SignedContractDialog";
 import { AgendarReuniaoDialog } from "@/components/admin/AgendarReuniaoDialog";
 import { CadastroFinanceiroDialog } from "@/components/admin/CadastroFinanceiroDialog";
 import { LeadComments } from "@/components/admin/LeadComments";
@@ -60,7 +61,7 @@ import { matchesCrmSearch, formatCnpj } from "@/lib/crmSearch";
 import { AmbassadorLinksSection } from "@/components/admin/AmbassadorLinksSection";
 import { DaysInStage } from "@/components/admin/DaysInStage";
 import { PipelineKanban } from "@/components/admin/PipelineKanban";
-import { IMPACTO_OPTIONS, MERCADO_OPTIONS, TEMPERATURA_OPTIONS, TIPO_NEGOCIO_OPTIONS, impactoLabel, mercadoLabel, missingQualification, tipoNegocioLabel, isCommercialLostStage, validateLostReason } from "@/lib/commercialPanel";
+import { IMPACTO_OPTIONS, MERCADO_OPTIONS, TEMPERATURA_OPTIONS, TIPO_NEGOCIO_OPTIONS, impactoLabel, mercadoLabel, missingQualification, tipoNegocioLabel, isCommercialLostStage, validateLostReason, validateSignedContract, signedContractDateToIso, signedContractPath } from "@/lib/commercialPanel";
 import { TesteMonneraSection } from "@/components/admin/TesteMonneraSection";
 import { PIPELINE_STAGES, PIPELINE_LABELS } from "@/lib/pipelineConstants";
 import { cardActionUrl, createNotification } from "@/lib/notifications";
@@ -392,6 +393,7 @@ const AdminLeads = () => {
   // Lead perdido dialog
   const [perdidoDialogOpen, setPerdidoDialogOpen] = useState(false);
   const [pendingPerdido, setPendingPerdido] = useState<{ leadId: string; leadName: string; nextStatus: string } | null>(null);
+  const [pendingSignedContract, setPendingSignedContract] = useState<{ leadId: string; leadName: string } | null>(null);
 
   // Contract number edit
   const [editingNumProposta, setEditingNumProposta] = useState<string>("");
@@ -1551,7 +1553,9 @@ const AdminLeads = () => {
     setPendingFinanceiro(null);
 
     if (nextStatus === "contrato_assinado") {
-      setTimeout(() => updateStatus(leadId, "contrato_assinado"), 0);
+      // Painel Comercial: data de assinatura + contrato assinado são obrigatórios para entrar na coluna.
+      if (isCommercialPanel) setPendingSignedContract({ leadId, leadName });
+      else setTimeout(() => updateStatus(leadId, "contrato_assinado"), 0);
     } else if (nextStatus === "proposta_enviada" || nextStatus === "proposta_comercial") {
       navigate(`/admin/gerador-proposta/${leadId}`);
     } else if (nextStatus) {
@@ -1598,7 +1602,29 @@ const AdminLeads = () => {
     }
   };
 
-  const updateStatus = async (leadId: string, newStatus: string, propostaUrl?: string, numeroProposta?: string) => {
+  const handleSignedContractConfirm = async (date: string, file: File): Promise<boolean> => {
+    if (!pendingSignedContract) return false;
+    const validationError = validateSignedContract({ date, file });
+    if (validationError) { toast.error(validationError); return false; }
+    const { leadId } = pendingSignedContract;
+    const path = signedContractPath(leadId, file.name);
+    const { error: uploadError } = await supabase.storage.from("propostas").upload(path, file, { contentType: file.type || undefined, upsert: false });
+    if (uploadError) {
+      console.error("Upload do contrato assinado:", uploadError);
+      toast.error("Não foi possível enviar o contrato assinado. O card não foi movido.");
+      return false;
+    }
+    const moved = await updateStatus(leadId, "contrato_assinado", undefined, undefined, {
+      data_contrato_assinado: signedContractDateToIso(date),
+      contrato_assinado_url: path,
+      contrato_assinado_nome: file.name.slice(0, 200),
+    });
+    if (!moved) return false;
+    setPendingSignedContract(null);
+    return true;
+  };
+
+  const updateStatus = async (leadId: string, newStatus: string, propostaUrl?: string, numeroProposta?: string, extra?: Record<string, any>): Promise<boolean> => {
     const updateData: any = { status_lead: newStatus };
     if (propostaUrl) updateData.proposta_url = propostaUrl;
     if (numeroProposta) updateData.numero_proposta = numeroProposta;
@@ -1609,6 +1635,7 @@ const AdminLeads = () => {
     if (newStatus === "contrato_assinado") {
       updateData.data_contrato_assinado = new Date().toISOString();
     }
+    if (extra) Object.assign(updateData, extra);
 
     const { error } = await supabase
       .from("leads")
@@ -1616,13 +1643,14 @@ const AdminLeads = () => {
       .eq("id", leadId);
 
     if (error) {
-      toast.error("Erro ao atualizar status");
-      return;
+      toast.error(error.message?.startsWith("Preencha") ? error.message : "Erro ao atualizar status");
+      return false;
     }
 
     setLeads((prev) =>
       prev.map((l) => (l.id === leadId ? { ...l, ...updateData } : l))
     );
+    setDetailLead((prev: any) => (prev?.id === leadId ? { ...prev, ...updateData } : prev));
     if (isCommercialPanel) void refreshCommercialCard(leadId);
     toast.success("Status atualizado");
 
@@ -1638,6 +1666,7 @@ const AdminLeads = () => {
     if (newStatus === "contrato_assinado") {
       autoGenerateDossie(leadId);
     }
+    return true;
   };
 
   const updatePropostaUrl = async (leadId: string, propostaUrl: string, numeroProposta?: string) => {
@@ -2958,6 +2987,13 @@ const AdminLeads = () => {
         leadName={pendingPerdido?.leadName || ""}
         onConfirm={handlePerdidoConfirm}
         onCancel={() => { setPerdidoDialogOpen(false); setPendingPerdido(null); }}
+      />
+
+      <SignedContractDialog
+        open={!!pendingSignedContract}
+        leadName={pendingSignedContract?.leadName || ""}
+        onConfirm={handleSignedContractConfirm}
+        onCancel={() => setPendingSignedContract(null)}
       />
 
       <CampaignMoveDialog

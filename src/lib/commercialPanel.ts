@@ -139,3 +139,40 @@ export const staleLevel = (days: number | null): "yellow" | "red" | null => {
 
 export const propostaStatusLabel = (v?: string | null) =>
   v === "aceita" ? "Proposta Aceita" : v === "aberta" ? "Proposta Aberta" : v === "emitida" ? "Proposta Enviada" : null;
+
+// ===== Contrato Assinado: data de assinatura + arquivo obrigatórios =====
+export const SIGNED_CONTRACT_MAX_BYTES = 20 * 1024 * 1024;
+export const SIGNED_CONTRACT_EXTENSIONS = ["pdf", "doc", "docx", "jpg", "jpeg", "png"];
+export const SIGNED_CONTRACT_FOLDER = "contratos-assinados";
+
+const localToday = (now: Date) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+/** Valida o que é exigido para o card entrar em Contrato Assinado. `date` no formato AAAA-MM-DD. */
+export const validateSignedContract = (
+  input: { date: string; file: { name: string; size: number } | null },
+  now = new Date(),
+): string | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.date || "");
+  if (!m) return "Informe a data de assinatura do contrato.";
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return "Informe uma data de assinatura válida.";
+  if (input.date > localToday(now)) return "A data de assinatura não pode ser futura.";
+  if (!input.file) return "Anexe o contrato assinado.";
+  const ext = input.file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!input.file.name.includes(".") || !SIGNED_CONTRACT_EXTENSIONS.includes(ext)) return "Envie o contrato em PDF, Word ou imagem (JPG/PNG).";
+  if (input.file.size <= 0) return "O arquivo do contrato está vazio.";
+  if (input.file.size > SIGNED_CONTRACT_MAX_BYTES) return "O contrato deve ter no máximo 20 MB.";
+  return null;
+};
+
+/** Data de assinatura (AAAA-MM-DD) gravada ao meio-dia de Brasília, para não trocar de dia nem de mês. */
+export const signedContractDateToIso = (date: string) => new Date(`${date}T12:00:00-03:00`).toISOString();
+
+export const formatSignedContractDate = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+
+export const signedContractPath = (leadId: string, fileName: string, now = Date.now()) => {
+  const safe = fileName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120);
+  return `${SIGNED_CONTRACT_FOLDER}/${leadId}/${now}-${safe}`;
+};

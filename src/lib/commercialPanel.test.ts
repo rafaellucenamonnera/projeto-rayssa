@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysWithoutUpdate, staleLevel, missingQualification, validateNewCommercialCard, isCommercialLostStage, validateLostReason, COMMERCIAL_STAGE_MQL, COMMERCIAL_STAGE_PROSPECTS, COMMERCIAL_STAGE_PERDIDOS } from "./commercialPanel";
+import { validateSignedContract as vSigned, signedContractDateToIso, formatSignedContractDate, daysWithoutUpdate, staleLevel, missingQualification, validateNewCommercialCard, isCommercialLostStage, validateLostReason, COMMERCIAL_STAGE_MQL, COMMERCIAL_STAGE_PROSPECTS, COMMERCIAL_STAGE_PERDIDOS } from "./commercialPanel";
 
 describe("motivo da perda", () => {
   it("reconhece Perdidos configurado e legado", () => {
@@ -71,5 +71,29 @@ describe("dias sem atualização", () => {
     expect(daysWithoutUpdate(ago(3), "etapa_comercial_mql", now)).toBe(3);
     expect(daysWithoutUpdate(ago(3), "contrato_enviado", now)).toBe(3);
     expect(daysWithoutUpdate(ago(3), "etapa_comercial_prospects", now)).toBe(null);
+  });
+});
+
+describe("contrato assinado", () => {
+  const now = new Date(2026, 10, 26, 12, 0, 0);
+  const file = { name: "contrato.pdf", size: 1000 };
+  it("exige a data de assinatura", () => {
+    expect(vSigned({ date: "", file }, now)).toMatch(/data de assinatura/);
+  });
+  it("exige o arquivo do contrato assinado", () => {
+    expect(vSigned({ date: "2026-11-20", file: null }, now)).toMatch(/Anexe o contrato/);
+  });
+  it("aceita data e arquivo informados", () => {
+    expect(vSigned({ date: "2026-11-26", file }, now)).toBeNull();
+  });
+  it("recusa data futura, data inexistente e arquivo inválido", () => {
+    expect(vSigned({ date: "2026-11-27", file }, now)).not.toBeNull();
+    expect(vSigned({ date: "2026-02-31", file }, now)).not.toBeNull();
+    expect(vSigned({ date: "2026-11-20", file: { name: "contrato.exe", size: 10 } }, now)).not.toBeNull();
+    expect(vSigned({ date: "2026-11-20", file: { name: "c.pdf", size: 21 * 1024 * 1024 } }, now)).not.toBeNull();
+  });
+  it("mantém a assinatura no mesmo dia e mês em Brasília", () => {
+    expect(formatSignedContractDate(signedContractDateToIso("2026-11-30"))).toBe("30/11/2026");
+    expect(formatSignedContractDate(signedContractDateToIso("2026-12-01"))).toBe("01/12/2026");
   });
 });
