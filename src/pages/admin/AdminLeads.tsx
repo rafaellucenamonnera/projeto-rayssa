@@ -61,7 +61,7 @@ import { matchesCrmSearch, formatCnpj } from "@/lib/crmSearch";
 import { AmbassadorLinksSection } from "@/components/admin/AmbassadorLinksSection";
 import { DaysInStage } from "@/components/admin/DaysInStage";
 import { PipelineKanban } from "@/components/admin/PipelineKanban";
-import { IMPACTO_OPTIONS, MERCADO_OPTIONS, TEMPERATURA_OPTIONS, TIPO_NEGOCIO_OPTIONS, impactoLabel, mercadoLabel, missingQualification, tipoNegocioLabel, isCommercialLostStage, validateLostReason, validateSignedContract, signedContractDateToIso, signedContractPath } from "@/lib/commercialPanel";
+import { CANAL_OPTIONS, IMPACTO_OPTIONS, MERCADO_OPTIONS, TEMPERATURA_OPTIONS, TIPO_NEGOCIO_OPTIONS, impactoLabel, mercadoLabel, missingQualification, tipoNegocioLabel, isCommercialLostStage, validateLostReason, validateSignedContract, signedContractDateToIso, signedContractPath } from "@/lib/commercialPanel";
 import { TesteMonneraSection } from "@/components/admin/TesteMonneraSection";
 import { PIPELINE_STAGES, PIPELINE_LABELS } from "@/lib/pipelineConstants";
 import { cardActionUrl, createNotification } from "@/lib/notifications";
@@ -358,6 +358,7 @@ const AdminLeads = () => {
   const [filterImpactLevel, setFilterImpactLevel] = useState<string>("all");
   const [filterHealthStatus, setFilterHealthStatus] = useState<string>("all");
   const [filterMercado, setFilterMercado] = useState<string>("all");
+  const [filterCanal, setFilterCanal] = useState<string>("all");
   const [filterTipoNegocio, setFilterTipoNegocio] = useState<string>("all");
   const [filterImpacto, setFilterImpacto] = useState<string>("all");
   const [filterTemperatura, setFilterTemperatura] = useState<string>("all");
@@ -730,6 +731,7 @@ const AdminLeads = () => {
 
   const applyCommercialFilters = (q: any, periodIds: string[] | null) => {
     if (!isCommercialPanel) return q;
+    if (filterCanal !== "all") q = q.eq("canal", filterCanal);
     if (filterMercado !== "all") q = q.eq("mercado", filterMercado);
     if (filterTipoNegocio !== "all") q = q.eq("tipo_negocio", filterTipoNegocio);
     if (filterImpacto !== "all") q = q.eq("impacto", filterImpacto);
@@ -1059,7 +1061,7 @@ const AdminLeads = () => {
   }, [detailLead?.id]);
 
   const panelLoadSearchKey = isCommercialPanel
-    ? [debouncedFilterEmpresa, filterMercado, filterTipoNegocio, filterImpacto, filterTemperatura, filterResponsibleUser, periodFrom, periodTo, periodMode].join("|")
+    ? [debouncedFilterEmpresa, filterCanal, filterMercado, filterTipoNegocio, filterImpacto, filterTemperatura, filterResponsibleUser, periodFrom, periodTo, periodMode].join("|")
     : "";
 
   useEffect(() => {
@@ -2637,6 +2639,15 @@ const AdminLeads = () => {
         )}
         {isCommercialPanel && (
           <>
+            <FilterField label="Canal">
+              <Select value={filterCanal} onValueChange={setFilterCanal}>
+                <SelectTrigger aria-label="Canal"><SelectValue placeholder="Canal" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos os canais</SelectItem>
+                  {CANAL_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.value === "parceiros" ? "Embaixadores Monnera" : o.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FilterField>
             <FilterField label="Vendedor Responsável">
             <Select value={filterResponsibleUser} onValueChange={setFilterResponsibleUser}>
               <SelectTrigger aria-label="Vendedor Responsável"><SelectValue placeholder="Vendedor Responsável" /></SelectTrigger>
