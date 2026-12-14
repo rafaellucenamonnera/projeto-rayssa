@@ -1599,10 +1599,7 @@
     <div class="accept-dialog">
       <button class="participant-cost-close" type="button" id="participantCostClose" aria-label="Fechar">×</button>
       <h2 id="participantCostTitle">Custo do Participante da Campanha</h2>
-      <ul class="participant-cost-list">
-        <li><strong>Taxa de processamento:</strong> 3%</li>
-        <li><strong>Taxa de transferência:</strong> R$ 3,40</li>
-      </ul>
+      <ul class="participant-cost-list" id="participantCostList"></ul>
       <p id="participantCostNotice"></p>
     </div>
   </div>
@@ -1918,7 +1915,6 @@
     const PRODUCT_COPY_VERSION = "2026-07-30-product-specific-v1";
     // Formato da proposta: propostas sem esta marca abrem no modelo congelado em v1/.
     const LAYOUT_VERSION = 2;
-    const PARTICIPANT_COST_NOTICE = "O valor que o participante da campanha de venda visualiza no aplicativo já é o valor líquido disponível para saque; sobre ele não incide nenhum desconto adicional, exceto a taxa de transferência (R$ 3,40) quando essa modalidade de saque for utilizada.";
 
     function isPaymentsOnly() {
       const keys = selectedProductKeys();
@@ -2369,6 +2365,44 @@
       return showsProcessingFeeColumn() ? 6 : 5;
     }
 
+    // Custos do participante seguem as taxas informadas em "6. Valores por produto".
+    function participantCostData() {
+      const catalog = productCatalog();
+      const items = selectedProductKeys().map((key) => {
+        const pricing = state.productPricing[key] || {};
+        return {
+          title: catalog[key].title,
+          processingFee: String(pricing.processingFee ?? "").trim() || "—",
+          transferFee: currency(pricing.transferFee)
+        };
+      });
+      const same = (field) => items.every((item) => item[field] === items[0][field]);
+      const uniform = items.length > 0 && same("processingFee") && same("transferFee");
+      return { items, uniform };
+    }
+
+    function participantCostNotice() {
+      const { items, uniform } = participantCostData();
+      const transfer = uniform ? ` (${items[0].transferFee})` : "";
+      return `O valor que o participante da campanha de venda visualiza no aplicativo já é o valor líquido disponível para saque; sobre ele não incide nenhum desconto adicional, exceto a taxa de transferência${transfer} quando essa modalidade de saque for utilizada.`;
+    }
+
+    function participantCostListHtml() {
+      const { items, uniform } = participantCostData();
+      if (!items.length) {
+        return "<li>Nenhum produto selecionado.</li>";
+      }
+      if (uniform) {
+        return `
+          <li><strong>Taxa de processamento:</strong> ${escapeHtml(items[0].processingFee)}</li>
+          <li><strong>Taxa de transferência:</strong> ${escapeHtml(items[0].transferFee)}</li>
+        `;
+      }
+      return items.map((item) => `
+        <li><strong>${escapeHtml(item.title)}</strong> — Taxa de processamento: ${escapeHtml(item.processingFee)} · Taxa de transferência: ${escapeHtml(item.transferFee)}</li>
+      `).join("");
+    }
+
     function participantCostHtml() {
       if (state.processingFeePayer !== "colaborador") {
         return "";
@@ -2379,11 +2413,8 @@
         </div>
         <div class="card participant-cost-print">
           <strong>Custo do Participante da Campanha</strong>
-          <ul>
-            <li><strong>Taxa de processamento:</strong> 3%</li>
-            <li><strong>Taxa de transferência:</strong> R$ 3,40</li>
-          </ul>
-          <p>${PARTICIPANT_COST_NOTICE}</p>
+          <ul>${participantCostListHtml()}</ul>
+          <p>${escapeHtml(participantCostNotice())}</p>
         </div>
       `;
     }
@@ -3061,10 +3092,11 @@
     const participantCostModal = document.getElementById("participantCostModal");
     const participantCostClose = document.getElementById("participantCostClose");
     let participantCostOpener = null;
-    document.getElementById("participantCostNotice").textContent = PARTICIPANT_COST_NOTICE;
 
     function openParticipantCost(opener) {
       participantCostOpener = opener || null;
+      document.getElementById("participantCostList").innerHTML = participantCostListHtml();
+      document.getElementById("participantCostNotice").textContent = participantCostNotice();
       participantCostModal.classList.add("is-open");
       participantCostClose.focus();
     }
