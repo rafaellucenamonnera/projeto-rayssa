@@ -307,6 +307,58 @@
       font-size: 12px;
     }
 
+    .dyn-scenario {
+      margin: 8px 0 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--green-500);
+      border-radius: 8px;
+      background: #fbfffd;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .dyn-table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    .dyn-table {
+      min-width: 620px;
+    }
+
+    .dyn-table input {
+      min-width: 104px;
+    }
+
+    .dyn-table td.dyn-ro {
+      color: var(--muted);
+      background: #f1f5f4;
+      white-space: nowrap;
+    }
+
+    #dynAverage[readonly] {
+      color: var(--muted);
+      background: #f1f5f4;
+      cursor: default;
+    }
+
+    .dyn-reset {
+      margin-top: 4px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--green-500);
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .dyn-reset[hidden] {
+      display: none;
+    }
+
     .product-values {
       display: grid;
       gap: 12px;
@@ -1527,18 +1579,7 @@
           </select>
         </div>
         <div class="table-editor" id="discountEditor">
-          <table class="discount-editor" aria-label="Tabela de mensalidade dinâmica editável">
-            <thead>
-              <tr>
-                <th>Valor total pago em campanhas</th>
-                <th>Desconto na Mensalidade (%)</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="discountRows"></tbody>
-          </table>
-          <button class="button button-secondary" type="button" id="addDiscountRow">Adicionar linha</button>
-          <p class="note">O valor mensal por CNPJ é calculado automaticamente a partir da mensalidade, desconto e quantidade de CNPJs.</p>
+          <div id="dynamicEditorBody"></div>
         </div>
       </section>
 
@@ -1628,6 +1669,7 @@
     </div>
   </div>
 
+  <script src="dynamic-monthly.js?v=1"></script>
   <script>
     const clients = [
       {
@@ -1822,6 +1864,7 @@
         }
       },
       dynamicMonthly: "nao",
+      dynamicPlan: window.MonneraDynamicMonthly.defaultPlan(),
       setupPaymentTerm: "30% de desconto à vista ou parcelado em 3x",
       setupNotes: "",
       commercialOwner: "Rafael Lucena de Jesus",
@@ -1834,7 +1877,8 @@
 
     const proposalEl = document.getElementById("proposal");
     const discountEditor = document.getElementById("discountEditor");
-    const discountRowsEl = document.getElementById("discountRows");
+    const dynamicEditorBody = document.getElementById("dynamicEditorBody");
+    const DM = window.MonneraDynamicMonthly;
     const productValuesEl = document.getElementById("productValues");
     const fields = document.querySelectorAll("[data-field]");
     const modelButtons = document.querySelectorAll("[data-model]");
@@ -2277,60 +2321,74 @@
       `).join("");
     }
 
+    function dynamicScenarioKey() {
+      return DM.pickScenario(selectedProductKeys(), state.stores);
+    }
+
+    function dynamicScenarioState(key) {
+      if (!state.dynamicPlan || typeof state.dynamicPlan !== "object") {
+        state.dynamicPlan = DM.defaultPlan();
+      }
+      const current = state.dynamicPlan[key];
+      if (!current || typeof current !== "object" || !Array.isArray(current.campaign)) {
+        state.dynamicPlan[key] = DM.defaultScenarioState(key);
+      }
+      return state.dynamicPlan[key];
+    }
+
+    function dynamicResult() {
+      const key = dynamicScenarioKey();
+      return DM.compute(key, state.stores, dynamicScenarioState(key));
+    }
+
     function discountRowsHtml() {
       if (state.dynamicMonthly !== "sim") {
         return "";
       }
 
-      const stores = Math.max(1, Math.round(numberValue(state.stores)));
-      const baseTotal = selectedMonthlyTotal() * stores;
-      const rows = state.discountRows.map((row) => {
-        const discountPercent = numberValue(row.discount);
-        const paidToBeneficiaries = numberValue(row.prize);
-        const discountedTotal = baseTotal * (1 - discountPercent / 100);
-        const discountedPerCnpj = discountedTotal / stores;
+      const filledRows = dynamicResult().rows.filter((row) => row.filled);
+      if (!filledRows.length) {
+        return "";
+      }
 
-        return `
+      const rows = filledRows.map((row) => `
           <tr>
-            <td>${currency(paidToBeneficiaries)}</td>
-            <td>${discountPercent.toLocaleString("pt-BR")}%</td>
-            <td>${currency(discountedPerCnpj)}</td>
+            <td>${currency(row.campaign)}</td>
+            <td>${row.discount.toLocaleString("pt-BR")}%</td>
+            <td>${currency(row.discounted)}</td>
+            <td>${currency(row.perStore)}</td>
+            <td>${currency(row.campaignPerStore)}</td>
+            <td>${currency(row.total)}</td>
           </tr>
-        `;
-      }).join("");
+        `).join("");
 
-      const lastRow = state.discountRows[state.discountRows.length - 1];
-      let benefitBlock = "";
-      if (lastRow) {
-        const lastDiscount = numberValue(lastRow.discount);
-        const lastPrize = numberValue(lastRow.prize);
-        const lastDiscountedTotal = baseTotal * (1 - lastDiscount / 100);
-        const lastDiscountedPerCnpj = lastDiscountedTotal / stores;
-        const firstRow = state.discountRows[0];
-        const volumeLabel = isPaymentsOnly() ? "distribuídos em lote" : "pagos em campanhas";
-        const progressive = state.discountRows.length > 1
-          ? ` (com benefício progressivo a partir de ${currency(numberValue(firstRow.prize))}, gerando ${numberValue(firstRow.discount).toLocaleString("pt-BR")}% de desconto na mensalidade)`
-          : "";
-        benefitBlock = `
+      const firstRow = filledRows[0];
+      const lastRow = filledRows[filledRows.length - 1];
+      const volumeLabel = isPaymentsOnly() ? "distribuídos em lote" : "pagos em campanhas";
+      const progressive = filledRows.length > 1
+        ? ` (com benefício progressivo a partir de ${currency(firstRow.campaign)}, gerando ${firstRow.discount.toLocaleString("pt-BR")}% de desconto na mensalidade)`
+        : "";
+      const benefitBlock = `
           <div class="card" style="margin-top:16px; border:2px solid var(--brand, #0f766e);">
             <strong>Benefício máximo por volume atingido</strong>
             <ul style="margin:8px 0 0 0; padding-left:18px;">
-              <li><strong>Meta na plataforma:</strong> acima de ${currency(lastPrize)} ${volumeLabel}${progressive}.</li>
-              <li><strong>Desconto máximo aplicado:</strong> ${lastDiscount.toLocaleString("pt-BR")}%</li>
-              <li><strong>Mensalidade por CNPJ com desconto máximo:</strong> ${currency(lastDiscountedPerCnpj)}</li>
+              <li><strong>Meta na plataforma:</strong> acima de ${currency(lastRow.campaign)} ${volumeLabel} por mês${progressive}.</li>
+              <li><strong>Desconto máximo aplicado:</strong> ${lastRow.discount.toLocaleString("pt-BR")}%</li>
+              <li><strong>Mensalidade por CNPJ com desconto máximo:</strong> ${currency(lastRow.perStore)}</li>
             </ul>
           </div>
         `;
-      }
 
       return `
         <table class="discount-table" aria-label="Tabela de mensalidade dinâmica">
           <thead>
             <tr>
-              <th>${isPaymentsOnly() ? "Valor total distribuído em lote" : "Valor total pago em campanhas"}</th>
-
+              <th>${isPaymentsOnly() ? "Valor distribuído em lote no mês" : "Valor pago em campanha mensal"}</th>
               <th>Desconto na Mensalidade (%)</th>
-              <th>Valor mensalidade por CNPJ</th>
+              <th>Valor mensalidade com desconto</th>
+              <th>Valor mensalidade por loja</th>
+              <th>Valor campanha por loja</th>
+              <th>Valor por loja</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
@@ -2700,21 +2758,181 @@
       `;
     }
 
+    function dynamicMoneyInput(value) {
+      return (Math.round(numberValue(value) * 100) / 100).toFixed(2);
+    }
+
     function renderDiscountEditor() {
-      discountEditor.classList.toggle("is-visible", state.dynamicMonthly === "sim");
-      discountRowsEl.innerHTML = state.discountRows.map((row, index) => `
-        <tr>
-          <td>
-            <input type="number" min="0" step="0.01" value="${escapeHtml(row.prize)}" data-discount-index="${index}" data-discount-field="prize" aria-label="Valor total pago em campanhas">
-          </td>
-          <td>
-            <input type="number" min="0" max="100" step="1" value="${escapeHtml(row.discount)}" data-discount-index="${index}" data-discount-field="discount" aria-label="Desconto na Mensalidade (%)">
-          </td>
-          <td>
-            <button class="remove-row" type="button" data-remove-row="${index}" aria-label="Remover linha">×</button>
-          </td>
-        </tr>
-      `).join("");
+      const visible = state.dynamicMonthly === "sim";
+      discountEditor.classList.toggle("is-visible", visible);
+      if (!visible) {
+        dynamicEditorBody.innerHTML = "";
+        return;
+      }
+      const key = dynamicScenarioKey();
+      const scenario = DM.SCENARIOS[key];
+      const s = dynamicScenarioState(key);
+      const result = dynamicResult();
+      const blank = (value) => (value === null || value === undefined || value === "" ? "" : escapeHtml(value));
+
+      dynamicEditorBody.innerHTML = `
+        <p class="dyn-scenario" id="dynScenario"><strong>Cenário aplicado: ${escapeHtml(scenario.label)}</strong><br>${escapeHtml(scenario.rule)}</p>
+        ${key === "distInd" ? `
+        <div class="field">
+          <label for="dynReference">Valor de referência do desconto</label>
+          <select id="dynReference" data-dyn-param="reference">
+            <option value="proposta" ${result.reference === "proposta" ? "selected" : ""}>Proposta</option>
+            <option value="mensalidade" ${result.reference === "mensalidade" ? "selected" : ""}>Mensalidade</option>
+          </select>
+        </div>` : ""}
+        <div class="field-row">
+          <div class="field">
+            <label for="dynStores">Número de lojas</label>
+            <input id="dynStores" type="number" min="1" step="1" value="${result.stores}" data-dyn-param="stores">
+          </div>
+          <div class="field">
+            <label for="dynPerStore">Valor mensalidade por loja (R$)</label>
+            <input id="dynPerStore" type="number" min="0" step="0.01" value="${blank(s.perStore)}" data-dyn-param="perStore">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="dynFranchise">Valor franquia (R$)</label>
+            <input id="dynFranchise" type="number" min="0" step="0.01" value="${blank(s.franchise)}" data-dyn-param="franchise">
+          </div>
+          <div class="field">
+            <label for="dynExtraCnpj">Valor CNPJ adicional (R$)</label>
+            <input id="dynExtraCnpj" type="number" min="0" step="0.01" value="${blank(s.extraCnpj)}" data-dyn-param="extraCnpj">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="dynProcessing">Taxa de processamento (%)</label>
+            <input id="dynProcessing" type="number" min="0" max="100" step="0.01" value="${blank(s.processingPercent)}" data-dyn-param="processingPercent">
+          </div>
+          <div class="field">
+            <label for="dynMonthly">Valor mensalidade (R$)</label>
+            <input id="dynMonthly" type="number" min="0" step="0.01" value="${dynamicMoneyInput(result.monthly)}" data-dyn-param="monthly">
+            <button class="dyn-reset" type="button" id="dynMonthlyReset" data-dyn-reset="monthly">Voltar ao valor calculado</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="dynProposal">Valor proposta (R$)</label>
+            <input id="dynProposal" type="number" min="0" step="0.01" value="${dynamicMoneyInput(result.proposal)}" data-dyn-param="proposal">
+            <button class="dyn-reset" type="button" id="dynProposalReset" data-dyn-reset="proposal">Voltar ao valor calculado</button>
+          </div>
+          <div class="field">
+            <label for="dynAverage">Valor médio por loja (R$)</label>
+            <input id="dynAverage" type="text" readonly tabindex="-1" value="">
+          </div>
+        </div>
+        <div class="dyn-table-wrap">
+          <table class="discount-editor dyn-table" aria-label="Tabela de mensalidade dinâmica editável">
+            <thead>
+              <tr>
+                <th>Desconto</th>
+                <th>Valor pago em campanha mensal</th>
+                <th>Mensalidade com desconto</th>
+                <th>Mensalidade por loja</th>
+                <th>Campanha por loja</th>
+                <th>Valor por loja</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${result.rows.map((row, index) => `
+                <tr>
+                  <td class="dyn-ro">${row.discount}%</td>
+                  <td><input type="number" min="0" step="0.01" value="${blank(s.campaign[index])}" data-dyn-campaign="${index}" aria-label="Valor pago em campanha mensal, faixa de ${row.discount}%"></td>
+                  <td class="dyn-ro" data-dyn-cell="${index}-discounted"></td>
+                  <td class="dyn-ro" data-dyn-cell="${index}-perStore"></td>
+                  <td class="dyn-ro" data-dyn-cell="${index}-campaignPerStore"></td>
+                  <td class="dyn-ro" data-dyn-cell="${index}-total"></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Só a coluna "Valor pago em campanha mensal" é editável; as demais são calculadas. Faixas sem valor não aparecem na proposta. O cenário muda sozinho conforme os produtos e o número de lojas, e cada cenário guarda os próprios valores.</p>
+      `;
+      refreshDynamicComputed();
+    }
+
+    function refreshDynamicComputed() {
+      if (state.dynamicMonthly !== "sim" || !document.getElementById("dynAverage")) {
+        return;
+      }
+      const result = dynamicResult();
+      const active = document.activeElement;
+      const monthlyInput = document.getElementById("dynMonthly");
+      const proposalInput = document.getElementById("dynProposal");
+      if (result.monthlyAuto && active !== monthlyInput) {
+        monthlyInput.value = dynamicMoneyInput(result.monthly);
+      }
+      if (result.proposalAuto && active !== proposalInput) {
+        proposalInput.value = dynamicMoneyInput(result.proposal);
+      }
+      document.getElementById("dynMonthlyReset").hidden = result.monthlyAuto;
+      document.getElementById("dynProposalReset").hidden = result.proposalAuto || !result.proposalHasFormula;
+      document.getElementById("dynAverage").value = currency(result.averagePerStore);
+      result.rows.forEach((row, index) => {
+        ["discounted", "perStore", "campaignPerStore", "total"].forEach((field) => {
+          const cell = dynamicEditorBody.querySelector(`[data-dyn-cell="${index}-${field}"]`);
+          if (cell) {
+            cell.textContent = currency(row[field]);
+          }
+        });
+      });
+    }
+
+    function handleDynamicInput(event) {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const key = dynamicScenarioKey();
+      const s = dynamicScenarioState(key);
+      const param = target.dataset.dynParam;
+      const campaignIndex = target.dataset.dynCampaign;
+      const raw = String(target.value ?? "").trim();
+
+      if (campaignIndex !== undefined) {
+        const index = Number(campaignIndex);
+        if (!Number.isInteger(index) || index < 0 || index >= DM.TIERS.length) {
+          return;
+        }
+        s.campaign[index] = raw === "" ? null : Math.max(0, numberValue(raw));
+      } else if (param === "stores") {
+        if (raw === "" || numberValue(raw) < 1) {
+          return;
+        }
+        state.stores = Math.max(1, Math.round(numberValue(raw)));
+        const storesField = document.getElementById("stores");
+        if (storesField) {
+          storesField.value = state.stores;
+        }
+        syncAutomaticSetupFees();
+        renderProductValuesEditor();
+        if (dynamicScenarioKey() !== key) {
+          renderDiscountEditor();
+          const again = document.getElementById("dynStores");
+          if (again) {
+            again.focus();
+          }
+        }
+      } else if (param === "reference") {
+        s.reference = raw === "mensalidade" ? "mensalidade" : "proposta";
+      } else if (param === "monthly" || param === "proposal") {
+        s[param] = raw === "" ? null : Math.max(0, numberValue(raw));
+      } else if (["perStore", "franchise", "extraCnpj", "processingPercent"].includes(param)) {
+        s[param] = Math.max(0, numberValue(raw));
+      } else {
+        return;
+      }
+
+      markUpdated();
+      refreshDynamicComputed();
+      renderProposal();
     }
 
     function renderProductValuesEditor() {
@@ -2871,42 +3089,21 @@
       renderProposal();
     });
 
-    discountRowsEl.addEventListener("input", (event) => {
-      const target = event.target;
-      const index = Number(target.dataset.discountIndex);
-      const key = target.dataset.discountField;
-      if (!Number.isInteger(index) || !key || !state.discountRows[index]) {
-        return;
-      }
-      state.discountRows[index][key] = numberValue(target.value);
-      markUpdated();
-      syncAutomaticSetupFees();
-      refreshSetupInputs();
-      renderProposal();
-    });
+    dynamicEditorBody.addEventListener("input", handleDynamicInput);
+    dynamicEditorBody.addEventListener("change", handleDynamicInput);
 
-    discountRowsEl.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-remove-row]");
+    dynamicEditorBody.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-dyn-reset]");
       if (!button) {
         return;
       }
-      const index = Number(button.dataset.removeRow);
-      if (state.discountRows.length > 1 && Number.isInteger(index)) {
-        state.discountRows.splice(index, 1);
-        markUpdated();
-        syncAutomaticSetupFees();
-        renderDiscountEditor();
-        renderProductValuesEditor();
-        renderProposal();
+      const field = button.dataset.dynReset;
+      if (field !== "monthly" && field !== "proposal") {
+        return;
       }
-    });
-
-    document.getElementById("addDiscountRow").addEventListener("click", () => {
-      state.discountRows.push({ prize: 0, discount: 0 });
+      dynamicScenarioState(dynamicScenarioKey())[field] = null;
       markUpdated();
-      syncAutomaticSetupFees();
-      renderDiscountEditor();
-      renderProductValuesEditor();
+      refreshDynamicComputed();
       renderProposal();
     });
 
@@ -2989,6 +3186,7 @@
           }
         },
         dynamicMonthly: "nao",
+      dynamicPlan: window.MonneraDynamicMonthly.defaultPlan(),
         setupPaymentTerm: "30% de desconto à vista ou parcelado em 3x",
         setupNotes: "",
         commercialOwner: "Rafael Lucena de Jesus",
