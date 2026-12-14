@@ -979,6 +979,68 @@
       text-transform: uppercase;
     }
 
+    .discount-table td.monthly-cell {
+      position: relative;
+      padding-bottom: 28px;
+      text-align: center;
+    }
+
+    .monthly-main {
+      display: block;
+      font-weight: 800;
+    }
+
+    .monthly-total {
+      position: absolute;
+      left: 12px;
+      bottom: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .participant-cost-wrap {
+      margin: 12px 0 16px;
+    }
+
+    .participant-cost-btn {
+      cursor: pointer;
+      border: 0;
+      color: #ffffff;
+      background: var(--green-950);
+      box-shadow: var(--shadow);
+    }
+
+    .participant-cost-print {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .participant-cost-list {
+      margin: 0 0 16px;
+      padding-left: 18px;
+      color: var(--green-950);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .participant-cost-close {
+      float: right;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    @media print {
+      .participant-cost-wrap,
+      #participantCostModal { display: none !important; }
+      .participant-cost-print { display: block !important; }
+    }
+
     .table-note {
       display: block;
       margin-top: 4px;
@@ -1373,8 +1435,22 @@
           <label class="check-card" for="productCampaigns">
             <input id="productCampaigns" type="checkbox" data-product="campaigns" checked>
             <span>
-              <strong>Monnera Campanhas</strong>
-              <span>Gestão de campanhas de incentivo, regras, apuração e pagamentos.</span>
+              <strong>Monnera Campanhas Varejo</strong>
+              <span>Gestão de campanhas de incentivo, regras, apuração e pagamentos — Varejo.</span>
+            </span>
+          </label>
+          <label class="check-card" for="productCampaignsDistributor">
+            <input id="productCampaignsDistributor" type="checkbox" data-product="campaignsDistributor">
+            <span>
+              <strong>Monnera Campanhas Distribuidor</strong>
+              <span>Gestão de campanhas de incentivo, regras, apuração e pagamentos — Distribuição.</span>
+            </span>
+          </label>
+          <label class="check-card" for="productCampaignsIndustry">
+            <input id="productCampaignsIndustry" type="checkbox" data-product="campaignsIndustry">
+            <span>
+              <strong>Monnera Campanhas Indústria</strong>
+              <span>Gestão de campanhas de incentivo, regras, apuração e pagamentos — Indústria.</span>
             </span>
           </label>
           <label class="check-card" for="productPaymentOrder">
@@ -1394,7 +1470,7 @@
           <label class="check-card" for="productLight">
             <input id="productLight" type="checkbox" data-product="light">
             <span>
-              <strong>Monnera Light</strong>
+              <strong>Monnera Soft</strong>
               <span>Um meio mais rápido para você começar: você insere as regras da campanha e atualiza os dados, e o Monnera faz o resto.</span>
             </span>
           </label>
@@ -1439,7 +1515,7 @@
         <div class="field">
           <label for="processingFeePayer">Cobrança da taxa de processamento</label>
           <select id="processingFeePayer" data-field="processingFeePayer">
-            <option value="colaborador">Debitada do prêmio do colaborador</option>
+            <option value="colaborador">Debitada do prêmio do participante da campanha de venda</option>
             <option value="contratante">Cobrada do contratante</option>
           </select>
         </div>
@@ -1518,6 +1594,18 @@
   <button class="button button-primary print-cta" type="button" aria-label="Imprimir proposta">Imprimir / Salvar em PDF</button>
   <button class="button button-primary accept-cta" type="button" id="acceptProposalCta" aria-label="Aceitar proposta comercial">Aceitar proposta comercial</button>
   <div class="accept-status" id="acceptStatus" aria-live="polite"></div>
+
+  <div class="accept-modal" id="participantCostModal" role="dialog" aria-modal="true" aria-labelledby="participantCostTitle">
+    <div class="accept-dialog">
+      <button class="participant-cost-close" type="button" id="participantCostClose" aria-label="Fechar">×</button>
+      <h2 id="participantCostTitle">Custo do Participante da Campanha</h2>
+      <ul class="participant-cost-list">
+        <li><strong>Taxa de processamento:</strong> 3%</li>
+        <li><strong>Taxa de transferência:</strong> R$ 3,40</li>
+      </ul>
+      <p id="participantCostNotice"></p>
+    </div>
+  </div>
 
   <div class="accept-modal" id="acceptModal" role="dialog" aria-modal="true" aria-labelledby="acceptModalTitle">
     <div class="accept-dialog">
@@ -1670,6 +1758,8 @@
       processingFeePayer: "colaborador",
       products: {
         campaigns: true,
+        campaignsDistributor: false,
+        campaignsIndustry: false,
         paymentOrder: false,
         cross: false,
         light: false
@@ -1680,6 +1770,24 @@
       showLogoRail: "sim",
       productPricing: {
         campaigns: {
+          monthlyFee: 299,
+          setupFee: 897,
+          setupManual: false,
+          setupExempt: false,
+          processingFee: "3%",
+          transferFee: 3.40,
+          boletoFee: 3.40
+        },
+        campaignsDistributor: {
+          monthlyFee: 299,
+          setupFee: 897,
+          setupManual: false,
+          setupExempt: false,
+          processingFee: "3%",
+          transferFee: 3.40,
+          boletoFee: 3.40
+        },
+        campaignsIndustry: {
           monthlyFee: 299,
           setupFee: 897,
           setupManual: false,
@@ -1776,8 +1884,16 @@
     function productCatalog() {
       return {
         campaigns: {
-          title: "Monnera Campanhas",
-          description: "Produto para estruturar campanhas de incentivo, regras, metas, participantes, apuração e pagamento em um fluxo centralizado."
+          title: "Monnera Campanhas Varejo",
+          description: "Produto para estruturar campanhas de incentivo, regras, metas, participantes, apuração e pagamento em um fluxo centralizado para o varejo."
+        },
+        campaignsDistributor: {
+          title: "Monnera Campanhas Distribuidor",
+          description: "Produto para estruturar campanhas de incentivo, regras, metas, participantes, apuração e pagamento em um fluxo centralizado para a distribuição."
+        },
+        campaignsIndustry: {
+          title: "Monnera Campanhas Indústria",
+          description: "Produto para estruturar campanhas de incentivo, regras, metas, participantes, apuração e pagamento em um fluxo centralizado para a indústria."
         },
         paymentOrder: {
           title: "Monnera Pagamentos",
@@ -1788,7 +1904,7 @@
           description: "Produto para patrocinar campanhas em parceiros comerciais com controle de performance, gestão compartilhada e segurança operacional, tributária, fiscal e trabalhista."
         },
         light: {
-          title: "Monnera Light",
+          title: "Monnera Soft",
           description: "Um meio mais rápido para você começar: você insere as regras da campanha e atualiza os dados, e o Monnera faz o resto."
         }
       };
@@ -1800,6 +1916,9 @@
 
     // Copy adaptativa por produto (2026-07-30)
     const PRODUCT_COPY_VERSION = "2026-07-30-product-specific-v1";
+    // Formato da proposta: propostas sem esta marca abrem no modelo congelado em v1/.
+    const LAYOUT_VERSION = 2;
+    const PARTICIPANT_COST_NOTICE = "O valor que o participante da campanha de venda visualiza no aplicativo já é o valor líquido disponível para saque; sobre ele não incide nenhum desconto adicional, exceto a taxa de transferência (R$ 3,40) quando essa modalidade de saque for utilizada.";
 
     function isPaymentsOnly() {
       const keys = selectedProductKeys();
@@ -1894,6 +2013,14 @@
     function productVisual(key) {
       const visuals = {
         campaigns: {
+          src: "/__l5e/assets-v1/49fa8bb9-367d-41c7-8ff2-316dd5fd7211/produto-campanhas.png",
+          fallback: "/__l5e/assets-v1/67db825f-fee5-4a0b-98ee-dea8d2afe665/canva-app-10-58e9913bde925120fce2e0236b1d6b66.png"
+        },
+        campaignsDistributor: {
+          src: "/__l5e/assets-v1/49fa8bb9-367d-41c7-8ff2-316dd5fd7211/produto-campanhas.png",
+          fallback: "/__l5e/assets-v1/67db825f-fee5-4a0b-98ee-dea8d2afe665/canva-app-10-58e9913bde925120fce2e0236b1d6b66.png"
+        },
+        campaignsIndustry: {
           src: "/__l5e/assets-v1/49fa8bb9-367d-41c7-8ff2-316dd5fd7211/produto-campanhas.png",
           fallback: "/__l5e/assets-v1/67db825f-fee5-4a0b-98ee-dea8d2afe665/canva-app-10-58e9913bde925120fce2e0236b1d6b66.png"
         },
@@ -2171,7 +2298,6 @@
           <tr>
             <td>${currency(paidToBeneficiaries)}</td>
             <td>${discountPercent.toLocaleString("pt-BR")}%</td>
-            <td>${currency(discountedTotal)}</td>
             <td>${currency(discountedPerCnpj)}</td>
           </tr>
         `;
@@ -2184,18 +2310,18 @@
         const lastPrize = numberValue(lastRow.prize);
         const lastDiscountedTotal = baseTotal * (1 - lastDiscount / 100);
         const lastDiscountedPerCnpj = lastDiscountedTotal / stores;
-        const savings = baseTotal - lastDiscountedTotal;
+        const firstRow = state.discountRows[0];
+        const volumeLabel = isPaymentsOnly() ? "distribuídos em lote" : "pagos em campanhas";
+        const progressive = state.discountRows.length > 1
+          ? ` (com benefício progressivo a partir de ${currency(numberValue(firstRow.prize))}, gerando ${numberValue(firstRow.discount).toLocaleString("pt-BR")}% de desconto na mensalidade)`
+          : "";
         benefitBlock = `
           <div class="card" style="margin-top:16px; border:2px solid var(--brand, #0f766e);">
             <strong>Benefício máximo por volume atingido</strong>
-            <p>Atingindo ${currency(lastPrize)} em ${isPaymentsOnly() ? "valores distribuídos em lote" : "pagamentos de campanhas"}, a mensalidade pode ser reduzida conforme a faixa máxima cadastrada na tabela dinâmica.</p>
             <ul style="margin:8px 0 0 0; padding-left:18px;">
-              <li><strong>Atingindo:</strong> ${currency(lastPrize)}</li>
-              <li><strong>Desconto aplicado:</strong> ${lastDiscount.toLocaleString("pt-BR")}%</li>
-              <li><strong>Mensalidade total atual:</strong> ${currency(baseTotal)}</li>
-              <li><strong>Mensalidade total com benefício:</strong> ${currency(lastDiscountedTotal)}</li>
-              <li><strong>Mensalidade por CNPJ com benefício:</strong> ${currency(lastDiscountedPerCnpj)}</li>
-              <li><strong>Economia potencial mensal:</strong> ${currency(savings)}</li>
+              <li><strong>Meta na plataforma:</strong> acima de ${currency(lastPrize)} ${volumeLabel}${progressive}.</li>
+              <li><strong>Desconto máximo aplicado:</strong> ${lastDiscount.toLocaleString("pt-BR")}%</li>
+              <li><strong>Mensalidade por CNPJ com desconto máximo:</strong> ${currency(lastDiscountedPerCnpj)}</li>
             </ul>
           </div>
         `;
@@ -2208,7 +2334,6 @@
               <th>${isPaymentsOnly() ? "Valor total distribuído em lote" : "Valor total pago em campanhas"}</th>
 
               <th>Desconto na Mensalidade (%)</th>
-              <th>Mensalidade total</th>
               <th>Valor mensalidade por CNPJ</th>
             </tr>
           </thead>
@@ -2217,8 +2342,7 @@
         ${benefitBlock}
         <div class="card" style="margin-top:16px;">
           <strong>Mensalidade dinâmica</strong>
-          <p>Quanto maior o volume pago aos beneficiários, menor pode ser a mensalidade, mantendo o alinhamento econômico da operação: o beneficiário recebe mais e o contratante reduz custo fixo.</p>
-          <p>A tabela de mensalidade dinâmica é demonstrativa: ilustra o benefício por volume transacionado e não substitui os valores comerciais contratados. O desconto passa a valer no mês subsequente ao ${isPaymentsOnly() ? "fechamento do período de pagamentos" : "fechamento das campanhas"}.</p>
+          <p>Quanto maior o volume pago aos beneficiários, menor pode ser a mensalidade, mantendo o alinhamento econômico da operação: o beneficiário recebe mais e o contratante reduz custo fixo. A tabela de mensalidade dinâmica é demonstrativa: ilustra o benefício por volume transacionado e não substitui os valores comerciais contratados. O desconto passa a valer no mês subsequente ao ${isPaymentsOnly() ? "fechamento do período de pagamentos" : "fechamento das campanhas"}.</p>
         </div>
       `;
     }
@@ -2237,29 +2361,60 @@
       return "";
     }
 
+    function showsProcessingFeeColumn() {
+      return state.processingFeePayer === "contratante";
+    }
+
+    function pricingColumnCount() {
+      return showsProcessingFeeColumn() ? 6 : 5;
+    }
+
+    function participantCostHtml() {
+      if (state.processingFeePayer !== "colaborador") {
+        return "";
+      }
+      return `
+        <div class="participant-cost-wrap">
+          <button class="button participant-cost-btn" type="button" data-open-participant-cost>Custo do Participante da Campanha</button>
+        </div>
+        <div class="card participant-cost-print">
+          <strong>Custo do Participante da Campanha</strong>
+          <ul>
+            <li><strong>Taxa de processamento:</strong> 3%</li>
+            <li><strong>Taxa de transferência:</strong> R$ 3,40</li>
+          </ul>
+          <p>${PARTICIPANT_COST_NOTICE}</p>
+        </div>
+      `;
+    }
+
     function pricingRowsHtml() {
       const catalog = productCatalog();
       const keys = selectedProductKeys();
       if (!keys.length) {
         return `
           <tr>
-            <td colspan="6">Nenhum produto selecionado.</td>
+            <td colspan="${pricingColumnCount()}">Nenhum produto selecionado.</td>
           </tr>
         `;
       }
+      const stores = Math.max(1, Math.round(numberValue(state.stores)));
       return keys.map((key) => {
         const pricing = state.productPricing[key];
         return `
           <tr>
             <td>${escapeHtml(catalog[key].title)}</td>
-            <td>${currency(pricing.monthlyFee)}</td>
+            <td class="monthly-cell">
+              <span class="monthly-main">${currency(pricing.monthlyFee)}</span>
+              <small class="monthly-total">Total: ${currency(numberValue(pricing.monthlyFee) * stores)}</small>
+            </td>
             <td>
               ${currency(productSetupValue(key))}
               ${state.productPricing[key]?.setupExempt ? `<small class="table-note">Isento no total</small>` : ""}
             </td>
-            <td>${escapeHtml(pricing.processingFee)}</td>
-            <td>${currency(pricing.transferFee)}</td>
+            ${showsProcessingFeeColumn() ? `<td>${escapeHtml(pricing.processingFee)}</td>` : ""}
             <td>${currency(pricing.boletoFee)}</td>
+            <td>Gratuito e sem taxa e/ou anuidade</td>
           </tr>
         `;
       }).join("");
@@ -2342,28 +2497,18 @@
             <tr>
               <th>Produto</th>
               <th>Mensalidade</th>
-              <th>Setup de implantação</th>
-              <th>Taxa de processamento</th>
-              <th>Taxa de transferência</th>
-              <th>Taxa de boleto</th>
+              <th>Setup de Implantação</th>
+              ${showsProcessingFeeColumn() ? "<th>Taxa de Processamento</th>" : ""}
+              <th>Taxa de Boleto</th>
+              <th>Cartão Débito Monnera Visa Digital</th>
             </tr>
           </thead>
           <tbody>${pricingRowsHtml()}</tbody>
         </table>
         ${discountRowsHtml()}
-        <div class="pricing-panel" style="margin-top:16px;">
-          <div class="price-item">
-            <span>Valor mensalidade por CNPJ</span>
-            <strong>${currency(summary.monthlyPerCnpj)}</strong>
-          </div>
-          <div class="price-item">
-            <span>Valor mensalidade total</span>
-            <strong>${currency(summary.totalValue)}</strong>
-            <small>${summary.stores} CNPJs x ${currency(summary.monthlyPerCnpj)}</small>
-          </div>
-        </div>
         ${setupHtml()}
-        <p><strong>Forma de cobrança da taxa de processamento:</strong> ${state.processingFeePayer === "colaborador" ? "debitada do prêmio do colaborador" : "cobrada do contratante"}.</p>
+        <p><strong>Forma de cobrança da taxa de processamento:</strong> ${state.processingFeePayer === "colaborador" ? "debitada do prêmio do participante da campanha de venda" : "cobrada do contratante"}.</p>
+        ${participantCostHtml()}
         ${processingFeePolicyHtml()}
         ${state.commercialNotes ? `<p><strong>Observações comerciais:</strong> ${escapeHtml(state.commercialNotes)}</p>` : ""}
       `;
@@ -2470,11 +2615,11 @@
               ["Eficiência fiscal e tributária", "Mais eficiência fiscal e tributária, assegurando maior documentação, controle e menor exposição operacional."]
             ] : [
               ["Base trabalhista para premiações", "O modelo apoia campanhas de premiação alinhadas ao Art. 457 da CLT, especialmente para programas vinculados a desempenho superior ao ordinariamente esperado."],
-              ["Termo de aceite por campanha", "Cada campanha exige anuência prévia do colaborador, com aceite individualizado e assinatura digital no início da campanha. Assim, o participante conhece as regras desde o começo da operação."],
+              ["Termo de aceite por campanha", "Cada campanha exige anuência prévia do participante da campanha de venda, com aceite individualizado e assinatura digital no início da campanha. Assim, o participante conhece as regras desde o começo da operação."],
               ["Documentação para eventual demanda", "O gestor pode acessar pelo app Monnera os documentos da campanha, termos assinados, regras e registros relacionados, facilitando a organização de evidências em caso de demanda trabalhista."],
               ["Guarda documental por 5 anos", "Os termos de aceite assinados digitalmente são mantidos por 5 anos, ajudando a preservar o histórico da operação e a rastreabilidade dos pagamentos."],
               ["Eficiência fiscal", "A emissão de nota fiscal sobre todos os valores transacionados organiza a documentação fiscal da operação e contribui para a comprovação das despesas dedutíveis, conforme validação contábil aplicável."],
-              ["Pagamento condicionado à anuência", "O pagamento é estruturado para ocorrer somente após o aceite digital do colaborador, reduzindo divergências entre regra comunicada, prêmio apurado e valor disponibilizado."]
+              ["Pagamento condicionado à anuência", "O pagamento é estruturado para ocorrer somente após o aceite digital do participante da campanha de venda, reduzindo divergências entre regra comunicada, prêmio apurado e valor disponibilizado."]
             ])}
           </div>
         </section>
@@ -2497,7 +2642,7 @@
         </section>
 
         <section class="section">
-          <p class="eyebrow">Condições comerciais</p>
+          <p class="eyebrow">Condições comerciais CNPJs</p>
           <h2>Investimento e regras comerciais</h2>
           <div style="margin-top:22px;">
             ${pricingHtml()}
@@ -2746,6 +2891,8 @@
         processingFeePayer: "colaborador",
         products: {
           campaigns: true,
+          campaignsDistributor: false,
+          campaignsIndustry: false,
           paymentOrder: false,
           cross: false,
           light: false
@@ -2756,6 +2903,24 @@
         showLogoRail: "sim",
         productPricing: {
           campaigns: {
+            monthlyFee: 299,
+            setupFee: 897,
+            setupManual: false,
+            setupExempt: false,
+            processingFee: "3%",
+            transferFee: 3.40,
+            boletoFee: 3.40
+          },
+          campaignsDistributor: {
+            monthlyFee: 299,
+            setupFee: 897,
+            setupManual: false,
+            setupExempt: false,
+            processingFee: "3%",
+            transferFee: 3.40,
+            boletoFee: 3.40
+          },
+          campaignsIndustry: {
             monthlyFee: 299,
             setupFee: 897,
             setupManual: false,
@@ -2892,6 +3057,49 @@
       }
     });
 
+    // ===== Janela "Custo do Participante da Campanha" =====
+    const participantCostModal = document.getElementById("participantCostModal");
+    const participantCostClose = document.getElementById("participantCostClose");
+    let participantCostOpener = null;
+    document.getElementById("participantCostNotice").textContent = PARTICIPANT_COST_NOTICE;
+
+    function openParticipantCost(opener) {
+      participantCostOpener = opener || null;
+      participantCostModal.classList.add("is-open");
+      participantCostClose.focus();
+    }
+
+    function closeParticipantCost() {
+      participantCostModal.classList.remove("is-open");
+      if (participantCostOpener && document.contains(participantCostOpener)) {
+        participantCostOpener.focus();
+      }
+      participantCostOpener = null;
+    }
+
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const opener = target.closest("[data-open-participant-cost]");
+      if (opener) {
+        event.preventDefault();
+        openParticipantCost(opener);
+      } else if (target === participantCostModal) {
+        closeParticipantCost();
+      }
+    });
+    participantCostClose.addEventListener("click", closeParticipantCost);
+    document.addEventListener("keydown", (event) => {
+      if (!participantCostModal.classList.contains("is-open")) return;
+      if (event.key === "Escape") {
+        closeParticipantCost();
+      } else if (event.key === "Tab") {
+        // único elemento focável da janela: o foco permanece nela
+        event.preventDefault();
+        participantCostClose.focus();
+      }
+    });
+
     function applyUrlState() {
       const params = new URLSearchParams(window.location.search);
       const simpleFields = [
@@ -2992,6 +3200,7 @@
         try {
           const snapshot = JSON.parse(JSON.stringify(state));
           snapshot.productCopyVersion = PRODUCT_COPY_VERSION;
+          snapshot.layoutVersion = LAYOUT_VERSION;
           snapshot.selectedProducts = selectedProductKeys();
           return snapshot;
         } catch (_) { return null; }

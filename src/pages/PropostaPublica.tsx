@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { proposalTemplatePath } from "@/lib/proposalTemplate";
 
 type ProposalData = {
   id?: string;
@@ -35,7 +36,6 @@ type ProposalData = {
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ACCEPT_TEXT =
   "Declaro que li e aceito a proposta comercial Monnera, incluindo escopo, condições comerciais, valores, prazos e demais termos apresentados. Ao confirmar, o aceite será registrado no painel Monnera para acompanhamento do time comercial.";
-const IFRAME_SRC = "/gerador-proposta/index.html?embedded=1";
 
 function formatDate(value?: string | null) {
   if (!value) return "";
@@ -238,7 +238,7 @@ export default function PropostaPublica() {
 
       <iframe
         ref={iframeRef}
-        src={IFRAME_SRC}
+        src={`${proposalTemplatePath(proposal.payload)}?embedded=1`}
         title="Proposta Monnera"
         className="flex-1 w-full border-0 bg-white"
         style={{ minHeight: "calc(100vh - 0px)" }}

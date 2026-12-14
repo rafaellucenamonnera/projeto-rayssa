@@ -7,8 +7,10 @@ import { Loader2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { proposalGeneratorPath } from "@/lib/proposalTemplate";
 
-const IFRAME_SRC = "/gerador-proposta/index.html";
+// Emitir ou substituir sempre usa o formato atual; propostas antigas só são exibidas no modelo congelado.
+const IFRAME_SRC = proposalGeneratorPath();
 
 function generateToken(): string {
   return crypto.randomUUID().replace(/-/g, "");
