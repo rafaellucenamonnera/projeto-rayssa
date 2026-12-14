@@ -2356,9 +2356,6 @@
             <td>${currency(row.campaign)}</td>
             <td>${row.discount.toLocaleString("pt-BR")}%</td>
             <td>${currency(row.discounted)}</td>
-            <td>${currency(row.perStore)}</td>
-            <td>${currency(row.campaignPerStore)}</td>
-            <td>${currency(row.total)}</td>
           </tr>
         `).join("");
 
@@ -2386,9 +2383,6 @@
               <th>${isPaymentsOnly() ? "Valor distribuído em lote no mês" : "Valor pago em campanha mensal"}</th>
               <th>Desconto na Mensalidade (%)</th>
               <th>Valor mensalidade com desconto</th>
-              <th>Valor mensalidade por loja</th>
-              <th>Valor campanha por loja</th>
-              <th>Valor por loja</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
