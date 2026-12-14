@@ -1069,6 +1069,24 @@
       margin-top: 16px;
     }
 
+    .participant-cost-card {
+      margin: 12px 0 16px;
+    }
+
+    .participant-cost-card ul {
+      margin: 8px 0 10px;
+      padding-left: 18px;
+    }
+
+    .participant-cost-card p {
+      margin: 0;
+    }
+
+    .participant-cost-card li strong {
+      display: inline;
+      margin-bottom: 0;
+    }
+
     .participant-cost-list {
       margin: 0 0 16px;
       padding-left: 18px;
@@ -2362,17 +2380,16 @@
       const firstRow = filledRows[0];
       const lastRow = filledRows[filledRows.length - 1];
       const volumeLabel = isPaymentsOnly() ? "distribuídos em lote" : "pagos em campanhas";
-      const progressive = filledRows.length > 1
-        ? ` (com benefício progressivo a partir de ${currency(firstRow.campaign)}, gerando ${firstRow.discount.toLocaleString("pt-BR")}% de desconto na mensalidade)`
-        : "";
+      const maxBenefitLabel = lastRow.discount >= 100
+        ? "100% de isenção na mensalidade"
+        : `${lastRow.discount.toLocaleString("pt-BR")}% de desconto na mensalidade`;
+      const benefitText = filledRows.length > 1
+        ? `Você já começa a economizar a partir de ${currency(firstRow.campaign)} ${volumeLabel} no mês, garantindo ${firstRow.discount.toLocaleString("pt-BR")}% de desconto progressivo na mensalidade — e, ao superar ${currency(lastRow.campaign)} mensais processados pela plataforma, você conquista ${maxBenefitLabel}.`
+        : `Ao superar ${currency(lastRow.campaign)} mensais processados pela plataforma, você conquista ${maxBenefitLabel}.`;
       const benefitBlock = `
           <div class="card" style="margin-top:16px; border:2px solid var(--brand, #0f766e);">
             <strong>Benefício máximo por volume atingido</strong>
-            <ul style="margin:8px 0 0 0; padding-left:18px;">
-              <li><strong>Meta na plataforma:</strong> acima de ${currency(lastRow.campaign)} ${volumeLabel} por mês${progressive}.</li>
-              <li><strong>Desconto máximo aplicado:</strong> ${lastRow.discount.toLocaleString("pt-BR")}%</li>
-              <li><strong>Mensalidade por CNPJ com desconto máximo:</strong> ${currency(lastRow.perStore)}</li>
-            </ul>
+            <p style="margin:8px 0 0 0;">${benefitText}</p>
           </div>
         `;
 
@@ -2460,10 +2477,7 @@
         return "";
       }
       return `
-        <div class="participant-cost-wrap">
-          <button class="button participant-cost-btn" type="button" data-open-participant-cost>Custo do Participante da Campanha</button>
-        </div>
-        <div class="card participant-cost-print">
+        <div class="card participant-cost-card">
           <strong>Custo do Participante da Campanha</strong>
           <ul>${participantCostListHtml()}</ul>
           <p>${escapeHtml(participantCostNotice())}</p>
