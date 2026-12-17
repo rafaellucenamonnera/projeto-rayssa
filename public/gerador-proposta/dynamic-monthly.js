@@ -80,7 +80,8 @@
       monthly: null,
       proposal: base.proposal,
       reference: "proposta",
-      campaign: base.campaign.slice()
+      campaign: base.campaign.slice(),
+      excludedDiscounts: []
     };
   }
 
@@ -117,10 +118,12 @@
     var base = reference === "mensalidade" ? monthly : proposal;
     var rate = num(s.processingPercent) / 100;
     var campaign = Array.isArray(s.campaign) ? s.campaign : [];
+    var excludedDiscounts = Array.isArray(s.excludedDiscounts) ? s.excludedDiscounts.map(num) : [];
 
     var rows = TIERS.map(function (discount, index) {
       var raw = campaign[index];
       var filled = !isBlank(raw);
+      var excluded = excludedDiscounts.indexOf(discount) !== -1;
       var campaignValue = filled ? num(raw) : 0;
       var discounted = base * (1 - discount / 100);
       var perStore = discounted / n;
@@ -128,6 +131,7 @@
       return {
         discount: discount,
         filled: filled,
+        excluded: excluded,
         campaign: campaignValue,
         discounted: discounted,
         perStore: perStore,

@@ -76,4 +76,28 @@ describe("mensalidade dinâmica: fórmulas da planilha", () => {
     expect(r.rows[4].discounted).toBe(2000);
     expect(r.rows[4].campaignPerStore).toBeCloseTo((90000 * 0.02) / 20, 6);
   });
+
+  it("marca faixas excluídas sem apagar valores nem mudar as demais", () => {
+    const state = engine.defaultScenarioState("plus10");
+    const before = engine.compute("plus10", 22, state);
+    state.excludedDiscounts = [20, 50];
+    const after = engine.compute("plus10", 22, state);
+
+    expect(after.rows).toHaveLength(10);
+    expect(after.rows[1].excluded).toBe(true);
+    expect(after.rows[4].excluded).toBe(true);
+    expect(after.rows[1].campaign).toBe(45000);
+    expect(after.rows[4].campaign).toBe(90000);
+    expect(after.rows[0]).toEqual({ ...before.rows[0], excluded: false });
+    expect(after.rows[9]).toEqual({ ...before.rows[9], excluded: false });
+  });
+
+  it("trata payloads antigos sem lista de exclusões como nenhuma faixa excluída", () => {
+    const state = engine.defaultScenarioState("minus10");
+    delete state.excludedDiscounts;
+    const r = engine.compute("minus10", 3, state);
+
+    expect(r.rows.every((row: any) => row.excluded === false)).toBe(true);
+    expect(r.rows[1].campaign).toBe(11000);
+  });
 });
