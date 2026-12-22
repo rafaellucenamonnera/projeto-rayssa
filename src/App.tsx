@@ -45,6 +45,7 @@ const AdminDashboard = lazyWithRetry(() => import("./pages/admin/AdminDashboard"
 const AdminFinanceiro = lazyWithRetry(() => import("./pages/admin/AdminFinanceiro"));
 const AdminParceiros = lazyWithRetry(() => import("./pages/admin/AdminParceiros"));
 const AdminLeads = lazyWithRetry(() => import("./pages/admin/AdminLeads"));
+const AdminRelatorioFunil = lazyWithRetry(() => import("./pages/admin/AdminRelatorioFunil"));
 const AdminSuccessPanel = lazyWithRetry(() => import("./pages/admin/AdminSuccessPanel"));
 const AdminUsuarios = lazyWithRetry(() => import("./pages/admin/AdminUsuarios"));
 const AdminKitVendas = lazyWithRetry(() => import("./pages/admin/AdminKitVendas"));
@@ -100,6 +101,7 @@ const App = () => (
                 <Route path="parceiros" element={<AdminParceiros />} />
                 <Route path="leads" element={<AdminLeads />} />
                 <Route path="painel-comercial" element={<AdminLeads />} />
+                <Route path="relatorio-funil" element={<AdminRelatorioFunil />} />
                 <Route path="painel-onboarding" element={<AdminLeads />} />
                 <Route path="painel-sucesso" element={<AdminSuccessPanel />} />
                 <Route path="painel/sucesso" element={<AdminSuccessPanel />} />

@@ -4407,6 +4407,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_commercial_funnel_report: {
+        Args: { p_data_fim?: string; p_data_inicio?: string }
+        Returns: {
+          etapa: string
+          total_cards: number
+        }[]
+      }
       get_financeiro_consultores:
         | { Args: Record<PropertyKey, never>; Returns: Json }
         | { Args: { p_ano?: number; p_mes?: number }; Returns: Json }

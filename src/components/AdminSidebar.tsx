@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { LayoutDashboard, Users, FileText, UserCog, DollarSign, Briefcase, Settings, ShieldCheck, PlugZap, Contact, HeartPulse, BookOpen, Mail } from "lucide-react";
+import { LayoutDashboard, Users, FileText, UserCog, DollarSign, Briefcase, Settings, ShieldCheck, PlugZap, Contact, HeartPulse, BookOpen, Mail, BarChart3 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks/useAuth";
@@ -72,7 +72,12 @@ export function AdminSidebar() {
         .map((panel) => ({ title: panel.name, url: `/admin/painel/${panel.id}`, icon: FileText })),
     [panels, isAdmin, canAccessPanel],
   );
-  const items = [...fixedItems, ...dynamicPanelItems];
+  const items = [
+    ...fixedItems,
+    ...dynamicPanelItems.flatMap((item) => item.url === "/admin/painel/comercial"
+      ? [item, { title: "Relatório do Funil", url: "/admin/relatorio-funil", icon: BarChart3 }]
+      : [item]),
+  ];
 
   const adminConfigItems = isAdmin
     ? [
@@ -114,7 +119,7 @@ export function AdminSidebar() {
                       onClick={closeMobileNavigation}
                       end={item.url === "/admin"}
                       className="hover:bg-sidebar-accent/50"
-                      activeClassName="bg-sidebar-accent text-primary font-medium"
+                      activeClassName="bg-sidebar-accent text-sidebar-foreground font-medium"
                     >
                       <item.icon className="mr-2 h-4 w-4" />
                       {!collapsed && <span>{item.title}</span>}
@@ -142,7 +147,7 @@ export function AdminSidebar() {
                         to={item.url}
                         onClick={closeMobileNavigation}
                         className="hover:bg-sidebar-accent/50"
-                        activeClassName="bg-sidebar-accent text-primary font-medium"
+                        activeClassName="bg-sidebar-accent text-sidebar-foreground font-medium"
                       >
                         <item.icon className="mr-2 h-4 w-4" />
                         {!collapsed && <span>{item.title}</span>}
