@@ -40,6 +40,7 @@ export const CANAL_OPTIONS = [
   { value: "parceiros", label: "Parceiros" },
   { value: "prospeccao", label: "Prospecção" },
   { value: "trafego_pago", label: "Tráfego Pago" },
+  { value: "busca_organica", label: "Busca Orgânica" },
   { value: "eventos", label: "Eventos" },
 ] as const;
 

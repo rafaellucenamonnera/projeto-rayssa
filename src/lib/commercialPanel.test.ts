@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { validateSignedContract as vSigned, signedContractDateToIso, formatSignedContractDate, daysWithoutUpdate, staleLevel, missingQualification, validateNewCommercialCard, isCommercialLostStage, validateLostReason, COMMERCIAL_STAGE_MQL, COMMERCIAL_STAGE_PROSPECTS, COMMERCIAL_STAGE_PERDIDOS } from "./commercialPanel";
+import { validateSignedContract as vSigned, signedContractDateToIso, formatSignedContractDate, daysWithoutUpdate, staleLevel, missingQualification, validateNewCommercialCard, isCommercialLostStage, validateLostReason, canalLabel, COMMERCIAL_STAGE_MQL, COMMERCIAL_STAGE_PROSPECTS, COMMERCIAL_STAGE_PERDIDOS } from "./commercialPanel";
+
+describe("canais", () => {
+  it("disponibiliza Busca Orgânica para os cards", () => {
+    expect(canalLabel("busca_organica")).toBe("Busca Orgânica");
+  });
+});
 
 describe("motivo da perda", () => {
   it("reconhece Perdidos configurado e legado", () => {
